@@ -237,8 +237,10 @@ async function paginaIniziale() {
   const brani = st.catalogo?.brani ?? [];
   for (const b of brani) {
     const segno = h('span', { class: 'offline' });
-    elenco.append(h('li', {}, h('button', { onclick: () => vai('#/brano/' + encodeURIComponent(b.id)) },
-      h('span', {}, b.titolo), segno, h('span', { class: 'freccia', 'aria-hidden': 'true' }, '›'))));
+    elenco.append(h('li', { class: b.spartito ? 'con-spartito' : null },
+      b.spartito ? iconaSpartito(b) : null,
+      h('button', { onclick: () => vai('#/brano/' + encodeURIComponent(b.id)) },
+        h('span', {}, b.titolo), segno, h('span', { class: 'freccia', 'aria-hidden': 'true' }, '›'))));
     salvatoOffline(b, st.voce).then(ok => { if (ok) segno.textContent = '✓ anche senza internet'; });
   }
 
@@ -254,6 +256,24 @@ async function paginaIniziale() {
     st.catalogo?.aggiornato ? h('p', { class: 'nota' }, 'Elenco aggiornato il ' + st.catalogo.aggiornato) : null,
     suggerimentoInstallazione(),
   ].filter(Boolean));
+}
+
+/* Piccolo pulsante con il disegno di uno spartito: apre la partitura completa del brano. */
+function iconaSpartito(brano) {
+  const a = h('a', {
+    class: 'icona-spartito', href: percorso(brano, brano.spartito), target: '_blank', rel: 'noopener',
+    title: 'Apri lo spartito', 'aria-label': 'Apri lo spartito di ' + brano.titolo,
+  });
+  a.innerHTML = `<svg viewBox="0 0 32 40" aria-hidden="true">
+    <path d="M4 2h17l7 7v29H4z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M21 2v7h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    <g stroke="currentColor" stroke-width="1.2"><path d="M8 16h16M8 19h16M8 22h16M8 25h16M8 28h16"/></g>
+    <ellipse cx="13" cy="27" rx="2.6" ry="1.9" transform="rotate(-20 13 27)" fill="currentColor"/>
+    <path d="M15.4 26.4V17.5" stroke="currentColor" stroke-width="1.6"/>
+    <ellipse cx="20" cy="25" rx="2.6" ry="1.9" transform="rotate(-20 20 25)" fill="currentColor"/>
+    <path d="M22.4 24.4V15.5M15.4 17.5l7-2" stroke="currentColor" stroke-width="1.6"/>
+  </svg>`;
+  return a;
 }
 
 function suggerimentoInstallazione() {
@@ -335,7 +355,6 @@ async function paginaBrano(brano) {
     h('div', { class: 'azioni-brano' },
       tastoIcona(),
       tastoPartitura,
-      brano.spartito ? h('a', { class: 'bottone', href: percorso(brano, brano.spartito), target: '_blank', rel: 'noopener' }, 'Apri lo spartito') : null,
       h('span', { class: 'gruppo' },
         h('button', { 'aria-label': 'Testo più piccolo', onclick: () => grandezzaTesto(-0.2) }, 'A−'),
         h('button', { 'aria-label': 'Testo più grande', onclick: () => grandezzaTesto(+0.2) }, 'A+'))),

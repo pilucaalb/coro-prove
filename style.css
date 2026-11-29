@@ -243,3 +243,15 @@ button:focus-visible, .bottone:focus-visible { outline: 3px solid var(--accento)
   position: sticky; top: env(safe-area-inset-top); z-index: 5;
   background: var(--sfondo);
 }
+
+/* ---------- Icona dello spartito nell'elenco dei brani ---------- */
+
+.elenco-brani li.con-spartito { display: flex; gap: 8px; align-items: stretch; }
+.elenco-brani li.con-spartito > button { flex: 1; }
+.icona-spartito {
+  flex: none; width: 56px; display: grid; place-items: center;
+  background: var(--carta); border: 2px solid var(--bordo); border-radius: var(--raggio);
+  color: var(--accento); -webkit-tap-highlight-color: transparent;
+}
+.icona-spartito svg { width: 32px; height: 40px; }
+.icona-spartito:focus-visible { outline: 3px solid var(--accento); outline-offset: 2px; }
