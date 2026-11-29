@@ -1,8 +1,9 @@
 {
-  "aggiornato": "27/11/2026",
+  "aggiornato": "29/11/2026",
   "brani": [
     {
       "id": "260-nella-notte-dell-errore",
+      "rev": "ab2f8ea7ee",
       "titolo": "260 · Nella notte dell'errore",
       "cartella": "brani/260-nella-notte-dell-errore",
       "testo": "testo.lrc",

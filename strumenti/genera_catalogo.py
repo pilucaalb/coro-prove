@@ -19,6 +19,7 @@ Uso:
 """
 
 import argparse
+import hashlib
 import datetime as dt
 import json
 import re
@@ -208,6 +209,11 @@ def prepara_brano(cartella, avvisi):
         avvisi.append(f'{cartella.name}: nessun audio riconosciuto, il brano non compare nell\'app')
         return None
     ordine = ['soprano', 'contralto', 'tenore', 'basso']
+    # revisione: cambia quando cambia uno qualsiasi dei file del brano
+    impronta = hashlib.sha1()
+    for f in sorted(p for p in cartella.rglob('*') if p.is_file() and '_originali' not in p.parts):
+        impronta.update(f.relative_to(cartella).as_posix().encode())
+        impronta.update(f.read_bytes())
     partiture = trova_partiture(cartella)
     tempi = 'tempi.json' if (cartella / 'tempi.json').exists() else None
     if tempi:
@@ -222,6 +228,7 @@ def prepara_brano(cartella, avvisi):
             tempi = None
     return {
         'id': cartella.name,
+        'rev': impronta.hexdigest()[:10],
         'titolo': titolo,
         'cartella': f'brani/{cartella.name}',
         'testo': testo,

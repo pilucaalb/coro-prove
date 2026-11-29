@@ -70,7 +70,25 @@ function minuti(s) {
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
-function percorso(brano, file) { return file ? `${brano.cartella}/${file}` : null; }
+/* Ogni file del brano porta la «revisione» del catalogo: se un file cambia (basi rifatte,
+   partitura corretta) l'indirizzo cambia e il telefono non usa più la copia vecchia. */
+function percorso(brano, file) {
+  if (!file) return null;
+  return `${brano.cartella}/${file}` + (brano.rev ? `?v=${brano.rev}` : '');
+}
+
+/* Toglie dal telefono le copie dei file che nel frattempo sono cambiati. */
+async function pulisciCopieVecchie() {
+  const c = await cacheAudio();
+  if (!c || !st.catalogo) return;
+  const rev = Object.fromEntries(st.catalogo.brani.map(b => [b.cartella, b.rev || '']));
+  for (const req of await c.keys()) {
+    const u = new URL(req.url);
+    const m = u.pathname.match(/\/(brani\/[^/]+)\//);
+    if (!m || u.pathname.endsWith('catalogo.json')) continue;
+    if ((u.searchParams.get('v') || '') !== rev[m[1]]) await c.delete(req);
+  }
+}
 
 async function cacheAudio() {
   if (!('caches' in window)) return null;
@@ -775,6 +793,7 @@ window.addEventListener('hashchange', mostra);
   grandezzaTesto(0);
   pref.set('velocitaSessione', 1);
   await caricaCatalogo();
+  pulisciCopieVecchie().catch(() => {});
   if (!st.catalogo) {
     app.replaceChildren(h('h1', {}, 'Prove del coro'),
       h('p', { class: 'errore' }, 'Non riesco a caricare l\'elenco dei brani. Controlla la connessione e riprova.'),
