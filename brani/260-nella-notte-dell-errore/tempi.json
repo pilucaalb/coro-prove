@@ -1,11 +1,11 @@
 {
-  "_nota": "Per ogni registrazione: secondi in cui inizia ognuna delle 6 frasi della strofa, poi la fine del canto. La presentazione parlata è stata tolta (originali in _originali).",
+  "_nota": "Per ogni registrazione: secondi in cui inizia ognuna delle 6 frasi della strofa, poi la fine del canto. Le versioni cantate valgono per la strofa indicata nel nome (senza numero = strofa 1).",
   "soprano-suonata.mp3": [0.86, 6.06, 11.00, 15.70, 20.22, 24.81, 29.94],
   "soprano-cantata.mp3": [0.95, 6.34, 11.81, 17.39, 22.74, 28.60, 34.60],
   "contralto-suonata.mp3": [0.86, 5.85, 10.75, 15.38, 20.32, 24.79, 29.92],
   "contralto-cantata.mp3": [1.24, 6.48, 12.05, 17.40, 22.82, 28.07, 33.38],
   "tenore-suonata.mp3": [0.88, 5.99, 10.98, 15.21, 20.63, 26.14, 30.46],
-  "tenore-cantata.mp3": [1.77, 6.90, 11.98, 16.80, 21.96, 27.52, 32.55],
+  "tenore-cantata.mp3": [1.05, 6.80, 12.05, 17.45, 22.90, 28.13, 33.55],
   "basso-suonata.mp3": [0.86, 5.81, 10.59, 15.31, 20.08, 24.85, 29.65],
-  "basso-cantata.mp3": [1.11, 6.22, 11.18, 15.96, 21.01, 26.74, 31.48]
+  "basso-cantata.mp3": [1.15, 6.25, 11.36, 16.33, 21.21, 26.19, 31.18]
 }

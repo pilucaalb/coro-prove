@@ -1,9 +1,9 @@
 {
-  "aggiornato": "29/11/2026",
+  "aggiornato": "30/11/2026",
   "brani": [
     {
       "id": "260-nella-notte-dell-errore",
-      "rev": "ab2f8ea7ee",
+      "rev": "82b9e62bdc",
       "titolo": "260 · Nella notte dell'errore",
       "cartella": "brani/260-nella-notte-dell-errore",
       "testo": "testo.lrc",
@@ -37,19 +37,27 @@
       },
       "parti": {
         "soprano": {
-          "cantata": "soprano-cantata.mp3",
+          "cantata": {
+            "1": "soprano-cantata.mp3"
+          },
           "suonata": "soprano-suonata.mp3"
         },
         "contralto": {
-          "cantata": "contralto-cantata.mp3",
+          "cantata": {
+            "1": "contralto-cantata.mp3"
+          },
           "suonata": "contralto-suonata.mp3"
         },
         "tenore": {
-          "cantata": "tenore-cantata.mp3",
+          "cantata": {
+            "1": "tenore-cantata.mp3"
+          },
           "suonata": "tenore-suonata.mp3"
         },
         "basso": {
-          "cantata": "basso-cantata.mp3",
+          "cantata": {
+            "1": "basso-cantata.mp3"
+          },
           "suonata": "basso-suonata.mp3"
         }
       }

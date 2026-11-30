@@ -208,3 +208,12 @@ Le basi della maestra cominciano con una breve presentazione parlata: va tolta p
 di pubblicarle (per il 260 è già fatto; gli originali sono in `_originali/`, che non
 viene pubblicata). Chiedi a Claude di farlo per i brani nuovi: taglia l'audio e
 ricalcola `tempi.json`.
+
+## Voce guida strofa per strofa
+
+La base **solo musica** vale per tutte le strofe. La base **con voce guida** vale solo
+per la strofa che la maestra ha cantato: senza numero nel nome è la strofa 1
+(`tenore-cantata.mp3`); per le altre si aggiunge il numero (`tenore-cantata-2.mp3`,
+`tenore-cantata-3.mp3`). Nelle strofe senza voce guida l'app usa la base suonata e
+lo dice sotto i pulsanti. Ogni registrazione nuova ha bisogno dei suoi tempi in
+`tempi.json` (chiedi a Claude) e, se comincia con una presentazione parlata, va tagliata.

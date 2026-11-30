@@ -180,7 +180,9 @@ def prepara_brano(cartella, avvisi):
             avvisi.append(f'{cartella.name}/{f.name}: non capisco voce o versione dal nome '
                           '(rinominalo, es. «tenore-cantata.opus», o usa --rinomina)')
             continue
-        finale = cartella / f'{voce}-{versione}.mp3'
+        # un numero da 1 a 9 nel nome indica la strofa (es. «tenore-cantata-2»); senza numero è la strofa 1
+        strofa = next((int(p) for p in parole(f.stem) if re.fullmatch(r'[1-9]', p)), 1)
+        finale = cartella / (f'{voce}-{versione}.mp3' if strofa == 1 else f'{voce}-{versione}-{strofa}.mp3')
         if finale.exists() and finale != f:
             avvisi.append(f'{cartella.name}/{f.name}: c\'è già {finale.name}, lo ignoro')
             continue
@@ -195,9 +197,10 @@ def prepara_brano(cartella, avvisi):
             else:
                 avvisi.append(f'{cartella.name}/{f.name}: serve ffmpeg per convertirlo in MP3')
                 finale = f
-        if voce in parti and versione in parti[voce] and parti[voce][versione] != finale.name:
-            avvisi.append(f'{cartella.name}: due file per {voce} {versione}, uso {finale.name}')
-        parti.setdefault(voce, {})[versione] = finale.name
+        per_strofa = parti.setdefault(voce, {}).setdefault(versione, {})
+        if str(strofa) in per_strofa and per_strofa[str(strofa)] != finale.name:
+            avvisi.append(f'{cartella.name}: due file per {voce} {versione} strofa {strofa}, uso {finale.name}')
+        per_strofa[str(strofa)] = finale.name
 
     testo = next((n for n in ('testo.lrc', 'testo.txt') if (cartella / n).exists()), None)
     if not testo:
@@ -209,6 +212,12 @@ def prepara_brano(cartella, avvisi):
         avvisi.append(f'{cartella.name}: nessun audio riconosciuto, il brano non compare nell\'app')
         return None
     ordine = ['soprano', 'contralto', 'tenore', 'basso']
+    # la base suonata, se c'è un solo file, vale per tutte le strofe: basta il nome del file.
+    # La versione con voce guida resta legata alla sua strofa: {"1": file, "2": file…}
+    for versioni in parti.values():
+        for versione, per_strofa in list(versioni.items()):
+            if versione == 'suonata' and list(per_strofa) == ['1']:
+                versioni[versione] = per_strofa['1']
     # revisione: cambia quando cambia uno qualsiasi dei file del brano
     impronta = hashlib.sha1()
     for f in sorted(p for p in cartella.rglob('*') if p.is_file() and '_originali' not in p.parts):
@@ -220,7 +229,8 @@ def prepara_brano(cartella, avvisi):
         try:
             dati = json.loads((cartella / tempi).read_text(encoding='utf-8'))
             for voce, versioni in parti.items():
-                for f in versioni.values():
+                for x in versioni.values():
+                  for f in ([x] if isinstance(x, str) else x.values()):
                     if f not in dati:
                         avvisi.append(f'{cartella.name}: tempi.json non ha i tempi di {f}')
         except (OSError, ValueError) as e:

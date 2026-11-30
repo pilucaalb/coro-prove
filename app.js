@@ -10,8 +10,8 @@ const VOCI = [
   { id: 'basso',     nome: 'Bassi',     singolare: 'Basso',     lettera: 'B', colore: '#15803d' },
 ];
 const VERSIONI = [
-  { id: 'suonata', nome: 'Solo musica' },
-  { id: 'cantata', nome: 'Con voce guida' },
+  { id: 'suonata', nome: 'Solo musica', tutteLeStrofe: true },
+  { id: 'cantata', nome: 'Con voce guida', tutteLeStrofe: false },
 ];
 const VELOCITA = [0.7, 0.85, 1];
 const ANTICIPO_TESTO = 0.4;          // secondi: la riga si illumina poco prima, per avere il tempo di leggerla
@@ -176,7 +176,25 @@ function gruppi(righe) {
   return g.filter(x => x.righe.length);
 }
 
-function fileCorrente() { return st.brano?.parti[st.voce]?.[st.versione] ?? null; }
+/* File di una versione per la strofa scelta. Nel catalogo una versione è un nome di file
+   (vale per tutte le strofe) oppure {"1": file, "2": file…}, un file per strofa.
+   La base suonata vale per tutte le strofe; quella con voce guida solo per la sua strofa. */
+function fileVersione(voce, versione, strofa = (st.strofa ?? 0) + 1) {
+  const x = st.brano?.parti[voce]?.[versione];
+  if (!x) return null;
+  if (typeof x === 'string') return x;
+  const tutte = VERSIONI.find(v => v.id === versione)?.tutteLeStrofe;
+  return x[String(strofa)] ?? (tutte ? x['1'] ?? null : null);
+}
+
+function tuttiIFile(brano, voce) {
+  return VERSIONI.flatMap(v => {
+    const x = brano.parti[voce]?.[v.id];
+    return !x ? [] : typeof x === 'string' ? [x] : Object.values(x);
+  });
+}
+
+function fileCorrente() { return fileVersione(st.voce, st.versione); }
 
 /* Tempi delle frasi per la registrazione che sta suonando: [inizio frase 1, …, fine]. */
 function tempiCorrenti() {
@@ -349,9 +367,10 @@ async function paginaBrano(brano) {
     h('div', { class: 'versioni', role: 'group', 'aria-label': 'Versione' },
       VERSIONI.map(v => h('button', {
         'aria-pressed': String(v.id === st.versione),
-        disabled: !brano.parti[st.voce]?.[v.id],
+        disabled: !fileVersione(st.voce, v.id),
         onclick: () => cambiaVersione(v.id),
       }, v.nome))),
+    h('p', { class: 'nota nota-versioni', id: 'nota-versioni' }),
     h('div', { class: 'azioni-brano' },
       tastoIcona(),
       tastoPartitura,
@@ -406,7 +425,7 @@ function disegnaTesto() {
         h('div', { class: 'schede-strofa', role: 'group', 'aria-label': 'Strofa' },
           strofe.map((x, i) => h('button', {
             'aria-pressed': String(i === st.strofa),
-            onclick: () => { st.strofa = i; disegnaTesto(); },
+            onclick: () => cambiaStrofa(i),
           }, x.titolo || `Strofa ${i + 1}`))),
         h('label', { class: 'di-seguito' },
           h('input', { type: 'checkbox', checked: pref.get('strofeDiSeguito', true),
@@ -437,6 +456,7 @@ function disegnaTesto() {
     vuote ? h('p', { class: 'nota' }, 'Le righe tra parentesi sono ancora da scrivere nel file testo.lrc.') : null,
   ].filter(Boolean));
   aggiornaPartitura();
+  aggiornaVersioni();
   evidenziaRiga(true);
 }
 
@@ -495,18 +515,58 @@ function impostaColoreVoce() {
 
 /* ---------- Audio ---------- */
 
-async function preparaAudio({ mantieniTempo = true, tempiPrima = null } = {}) {
-  const brano = st.brano, parte = brano.parti[st.voce] || {};
-  if (!parte[st.versione]) st.versione = VERSIONI.find(v => parte[v.id])?.id ?? 'suonata';
+async function preparaAudio({ mantieniTempo = true, tempiPrima = null, inizio = null, riparti = null } = {}) {
+  const brano = st.brano;
+  if (!fileVersione(st.voce, st.versione)) st.versione = VERSIONI.find(v => fileVersione(st.voce, v.id))?.id ?? 'suonata';
 
-  const tempo = mantieniTempo ? spostaRipeti(audio.currentTime, tempiPrima, tempiCorrenti()) : 0;
-  const stavaSuonando = mantieniTempo && !audio.paused;
+  const tempo = inizio !== null ? inizio
+    : mantieniTempo ? spostaRipeti(audio.currentTime, tempiPrima, tempiCorrenti()) : 0;
+  const stavaSuonando = riparti !== null ? riparti : mantieniTempo && !audio.paused;
   audio.pause();
   liberaUrlTemporanei();
   st.urls = {};
-  for (const v of VERSIONI) if (parte[v.id]) st.urls[v.id] = await urlAudio(percorso(brano, parte[v.id]));
+  for (const v of VERSIONI) {
+    const f = fileVersione(st.voce, v.id);
+    if (f) st.urls[v.id] = await urlAudio(percorso(brano, f));
+  }
   if (st.brano !== brano) return;
   caricaSorgente(tempo, stavaSuonando);
+  aggiornaVersioni();
+}
+
+/* Stato dei pulsanti «Solo musica / Con voce guida» per la voce e la strofa scelte. */
+function aggiornaVersioni() {
+  document.querySelectorAll('.versioni button').forEach((b, i) => {
+    const id = VERSIONI[i].id;
+    b.disabled = !fileVersione(st.voce, id);
+    b.setAttribute('aria-pressed', String(id === st.versione));
+  });
+  const nota = $('#nota-versioni');
+  if (!nota) return;
+  const x = st.brano?.parti[st.voce]?.cantata;
+  const strofeCantate = x && typeof x === 'object' ? Object.keys(x).sort() : [];
+  const n = document.querySelectorAll('.schede-strofa button').length;
+  nota.textContent = !fileVersione(st.voce, 'cantata') && strofeCantate.length
+    ? `La voce guida per ora c'è solo per la strofa ${strofeCantate.join(', ')}: qui si usa la base suonata.`
+    : '';
+  nota.hidden = !nota.textContent || n < 2;
+}
+
+/* Cambio di strofa: se la registrazione cambia (voce guida → base suonata) si resta
+   nello stesso punto del canto; con daCapo si riparte dall'inizio della strofa. */
+async function cambiaStrofa(i, { daCapo = false } = {}) {
+  const filePrima = fileCorrente(), tempiPrima = tempiCorrenti();
+  st.strofa = i;
+  if (!fileVersione(st.voce, st.versione)) st.versione = 'suonata';
+  disegnaTesto();
+  aggiornaVersioni();
+  const t = tempiCorrenti();
+  const inizio = daCapo ? Math.max(0, (t ? t[0] : 0) - 1.5) : null;
+  if (fileCorrente() !== filePrima) {
+    await preparaAudio({ mantieniTempo: true, tempiPrima, inizio, riparti: daCapo ? true : null });
+  } else if (daCapo) {
+    audio.currentTime = inizio; suona();
+  }
 }
 
 function caricaSorgente(tempo, riparti) {
@@ -719,8 +779,7 @@ audio.addEventListener('ended', () => {
   if (st.ripetiA !== null) { audio.currentTime = st.ripetiDa; suona(); return; }
   const n = document.querySelectorAll('.schede-strofa button').length, tempi = tempiCorrenti();
   if (n > 1 && tempi && st.strofa < n - 1 && pref.get('strofeDiSeguito', true)) {
-    st.strofa++; disegnaTesto();
-    audio.currentTime = Math.max(0, tempi[0] - 1.5); suona(); return;
+    cambiaStrofa(st.strofa + 1, { daCapo: true }); return;
   }
   aggiornaBarra(); tieniSchermoAcceso(false);
 });
@@ -747,9 +806,8 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- Salvataggio sul telefono (per provare senza internet) ---------- */
 
 function fileDellaVoce(brano, voce) {
-  const parte = brano.parti[voce] || {};
   const partiture = Object.values(brano.partiture?.[voce] || {}).map(p => p.stampa || p.originale);
-  return [brano.testo, brano.tempi, ...VERSIONI.map(v => parte[v.id]), ...partiture]
+  return [brano.testo, brano.tempi, ...tuttiIFile(brano, voce), ...partiture]
     .filter(Boolean).map(f => percorso(brano, f));
 }
 

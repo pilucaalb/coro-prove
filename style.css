@@ -255,3 +255,4 @@ button:focus-visible, .bottone:focus-visible { outline: 3px solid var(--accento)
 }
 .icona-spartito svg { width: 32px; height: 40px; }
 .icona-spartito:focus-visible { outline: 3px solid var(--accento); outline-offset: 2px; }
+.nota-versioni { margin: 6px 0 0; font-size: 0.85rem; }
