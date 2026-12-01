@@ -554,8 +554,12 @@ function aggiornaVersioni() {
 
 /* Cambio di strofa: se la registrazione cambia (voce guida → base suonata) si resta
    nello stesso punto del canto; con daCapo si riparte dall'inizio della strofa. */
-async function cambiaStrofa(i, { daCapo = false } = {}) {
+async function cambiaStrofa(i, { daCapo = false, riprendi = true } = {}) {
   const filePrima = fileCorrente(), tempiPrima = tempiCorrenti();
+  // a brano finito (o fermo dopo l'ultima frase) si riparte dall'inizio della strofa scelta, senza suonare
+  if (!daCapo && (audio.ended || (tempiPrima && audio.currentTime >= tempiPrima[tempiPrima.length - 1]))) {
+    daCapo = true; riprendi = false;
+  }
   st.strofa = i;
   if (!fileVersione(st.voce, st.versione)) st.versione = 'suonata';
   disegnaTesto();
@@ -563,10 +567,19 @@ async function cambiaStrofa(i, { daCapo = false } = {}) {
   const t = tempiCorrenti();
   const inizio = daCapo ? Math.max(0, (t ? t[0] : 0) - 1.5) : null;
   if (fileCorrente() !== filePrima) {
-    await preparaAudio({ mantieniTempo: true, tempiPrima, inizio, riparti: daCapo ? true : null });
+    await preparaAudio({ mantieniTempo: true, tempiPrima, inizio, riparti: daCapo ? riprendi : null });
   } else if (daCapo) {
-    audio.currentTime = inizio; suona();
+    audio.currentTime = inizio;
+    if (riprendi) suona();
   }
+  if (daCapo && !riprendi) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* Torna all'inizio della strofa che si sta cantando, fermo. */
+function tornaAllInizio() {
+  const t = inizioCanto();
+  audio.currentTime = Math.max(0, (t ?? 0) - 1.5);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function caricaSorgente(tempo, riparti) {
@@ -702,6 +715,10 @@ function impostaVelocita(v) {
 }
 
 function tastoRipeti() {
+  if (st.ripetiDa === null && audio.duration && audio.currentTime >= audio.duration - 0.5) {
+    $('#info-ripeti').textContent = 'Fai partire la musica e tocca «Ripeti un pezzo» all\'inizio del passaggio.';
+    return;
+  }
   if (st.ripetiDa === null) { st.ripetiDa = audio.currentTime; }
   else if (st.ripetiA === null) {
     if (audio.currentTime > st.ripetiDa + 0.5) { st.ripetiA = audio.currentTime; audio.currentTime = st.ripetiDa; suona(); }
@@ -778,9 +795,14 @@ audio.addEventListener('pause', () => { aggiornaBarra(); tieniSchermoAcceso(fals
 audio.addEventListener('ended', () => {
   if (st.ripetiA !== null) { audio.currentTime = st.ripetiDa; suona(); return; }
   const n = document.querySelectorAll('.schede-strofa button').length, tempi = tempiCorrenti();
-  if (n > 1 && tempi && st.strofa < n - 1 && pref.get('strofeDiSeguito', true)) {
-    cambiaStrofa(st.strofa + 1, { daCapo: true }); return;
+  if (n > 1 && tempi && pref.get('strofeDiSeguito', true)) {
+    // strofa successiva; dopo l'ultima si torna alla strofa 1, fermi all'inizio
+    if (st.strofa < n - 1) cambiaStrofa(st.strofa + 1, { daCapo: true });
+    else cambiaStrofa(0, { daCapo: true, riprendi: false });
+    return;
   }
+  // senza ripartenza: di nuovo all'inizio della strofa appena cantata, fermi
+  tornaAllInizio();
   aggiornaBarra(); tieniSchermoAcceso(false);
 });
 audio.addEventListener('durationchange', aggiornaBarra);
