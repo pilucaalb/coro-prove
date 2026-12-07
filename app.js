@@ -14,7 +14,8 @@ const VERSIONI = [
   { id: 'cantata', nome: 'Con voce guida', tutteLeStrofe: false },
 ];
 const VELOCITA = [0.7, 0.85, 1];
-const ANTICIPO_TESTO = 0.4;          // secondi: la riga si illumina poco prima, per avere il tempo di leggerla
+const ANTICIPO_TESTO = 0.4;
+const MINIMO_RIPETI = 3;          // secondi: pezzi da ripetere più corti sono quasi sempre un errore          // secondi: la riga si illumina poco prima, per avere il tempo di leggerla
 const CACHE_AUDIO = 'coro-audio-v1';
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -721,10 +722,20 @@ function tastoRipeti() {
     $('#info-ripeti').textContent = 'Fai partire la musica e tocca «Ripeti un pezzo» all\'inizio del passaggio.';
     return;
   }
+  const adesso = Date.now();
+  // un secondo tocco troppo ravvicinato è quasi sempre un tocco doppio involontario: si ignora
+  if (adesso - (st.ultimoToccoRipeti || 0) < 1200) return;
+  st.ultimoToccoRipeti = adesso;
   if (st.ripetiDa === null) { st.ripetiDa = audio.currentTime; }
   else if (st.ripetiA === null) {
-    if (audio.currentTime > st.ripetiDa + 0.5) { st.ripetiA = audio.currentTime; audio.currentTime = st.ripetiDa; suona(); }
-    else { st.ripetiDa = null; }
+    if (audio.currentTime >= st.ripetiDa + MINIMO_RIPETI) {
+      st.ripetiA = audio.currentTime; audio.currentTime = st.ripetiDa; suona();
+    } else {
+      aggiornaRipeti();
+      $('#info-ripeti').textContent = `Il pezzo è troppo corto: lascia andare la musica e tocca «Fine del pezzo» ` +
+        `almeno ${MINIMO_RIPETI} secondi dopo l'inizio.`;
+      return;
+    }
   } else { st.ripetiDa = st.ripetiA = null; }
   aggiornaRipeti();
 }
