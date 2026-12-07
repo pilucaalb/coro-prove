@@ -1,0 +1,10 @@
+% Inno 260 - Tenori, strofa 1 (trascrizione dalla partitura manoscritta della maestra)
+% !breath! = respiro. Da qui si ricavano la partitura stampata e le note di riferimento di «Canta e verifica».
+X:1
+T:Inno 260 - Tenori
+T:Strofa 1
+C:C. Gounod
+M:C
+L:1/4
+K:F clef=bass
+A, A, | A, C/B,/ A, G, | A, A, !breath!A, G, | F, D C C | C C !breath!C C | D C C C | C C !breath!C C | D C/B,/ A, C | C2 !breath!C D | _E D/C/ B, C | B, B, !breath!A, A, | B, C/D/ C B, | A,2 |]

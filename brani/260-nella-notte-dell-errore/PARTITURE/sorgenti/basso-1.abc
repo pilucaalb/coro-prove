@@ -1,0 +1,10 @@
+% Inno 260 - Bassi, strofa 1 (trascrizione dalla partitura manoscritta della maestra)
+% !breath! = respiro. Da qui si ricavano la partitura stampata e le note di riferimento di «Canta e verifica».
+X:1
+T:Inno 260 - Bassi
+T:Strofa 1
+C:C. Gounod
+M:C
+L:1/4
+K:F clef=bass
+F, E, | D, B,, C, C, | F, F, !breath!F, E, | D, B,, C, C, | F, F, !breath!A, A, | G, G, F, F, | C, C, !breath!B,, A,, | G,, C, C, C, | F,2 !breath!F, F, | F, F, F, _E, | D, D, !breath!D, D, | G,, A,,/B,,/ C, C, | F,2 |]

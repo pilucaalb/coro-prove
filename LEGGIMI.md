@@ -217,3 +217,23 @@ per la strofa che la maestra ha cantato: senza numero nel nome è la strofa 1
 `tenore-cantata-3.mp3`). Nelle strofe senza voce guida l'app usa la base suonata e
 lo dice sotto i pulsanti. Ogni registrazione nuova ha bisogno dei suoi tempi in
 `tempi.json` (chiedi a Claude) e, se comincia con una presentazione parlata, va tagliata.
+
+## Canta e verifica
+
+Nella pagina del brano il pulsante **🎤 Canta e verifica** fa ascoltare al telefono chi
+canta (servono gli auricolari) e confronta la voce con le note della sua parte:
+
+- mentre si canta, sopra il lettore scorre una striscia con le note da cantare (barrette)
+  e la linea della voce: verde intonata, arancione quasi, rossa sbagliata;
+- a fine strofa compare il riepilogo frase per frase, con «Ripeti» sulle frasi da ripassare.
+
+Intonata = entro un quarto di tono; cantare la parte un'ottava sopra o sotto va bene.
+La voce non viene registrata né inviata: tutto avviene sul telefono.
+
+**Per ora è nascosta**: la vede solo chi apre una volta l'app con
+https://pilucaalb.github.io/coro-prove/?prova (il telefono se lo ricorda; con `?normale`
+si nasconde di nuovo). Per mostrarla a tutti: in `verifica.js` mettere `PER_TUTTI = true`.
+
+Le note di riferimento vengono dalle trascrizioni in `PARTITURE/sorgenti/<voce>-<strofa>.abc`.
+Dopo averle cambiate: `python3 strumenti/note_da_abc.py` (scrive `note.json`), poi
+`python3 strumenti/genera_catalogo.py`.

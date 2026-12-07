@@ -374,6 +374,7 @@ async function paginaBrano(brano) {
     h('div', { class: 'azioni-brano' },
       tastoIcona(),
       tastoPartitura,
+      tastoVerifica(brano),
       h('span', { class: 'gruppo' },
         h('button', { 'aria-label': 'Testo più piccolo', onclick: () => grandezzaTesto(-0.2) }, 'A−'),
         h('button', { 'aria-label': 'Testo più grande', onclick: () => grandezzaTesto(+0.2) }, 'A+'))),
@@ -636,6 +637,7 @@ function suona() {
 }
 
 function lasciaBrano() {
+  if (verifica.attiva) disattivaVerifica();
   audio.pause();
   st.brano = null;
   st.righe = [];
@@ -794,6 +796,8 @@ audio.addEventListener('play', () => { aggiornaBarra(); requestAnimationFrame(ci
 audio.addEventListener('pause', () => { aggiornaBarra(); tieniSchermoAcceso(false); });
 audio.addEventListener('ended', () => {
   if (st.ripetiA !== null) { audio.currentTime = st.ripetiDa; suona(); return; }
+  // con «Canta e verifica» a fine base si guarda il risultato, senza passare alla strofa dopo
+  if (verificaFineBase()) { tornaAllInizio(); aggiornaBarra(); tieniSchermoAcceso(false); return; }
   const n = document.querySelectorAll('.schede-strofa button').length, tempi = tempiCorrenti();
   if (n > 1 && tempi && pref.get('strofeDiSeguito', true)) {
     // strofa successiva; dopo l'ultima si torna alla strofa 1, fermi all'inizio

@@ -1,0 +1,10 @@
+% Inno 260 - Contralti, strofa 1 (trascrizione dalla partitura manoscritta della maestra)
+% !breath! = respiro. Da qui si ricavano la partitura stampata e le note di riferimento di «Canta e verifica».
+X:1
+T:Inno 260 - Contralti
+T:Strofa 1
+C:C. Gounod
+M:C
+L:1/4
+K:F clef=treble
+C C | D D C C | C C !breath!C ^C | D A/G/ F E | F F !breath!F F | F E F F | F E !breath!E F | G E D E | F2 !breath!F F | F F F F | F F !breath!^F F | G =F F E | F2 |]

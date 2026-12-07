@@ -243,6 +243,7 @@ def prepara_brano(cartella, avvisi):
         'cartella': f'brani/{cartella.name}',
         'testo': testo,
         'tempi': tempi,
+        'note': 'note.json' if (cartella / 'note.json').exists() else None,
         'spartito': spartito,
         'partiture': partiture,
         'parti': {v: parti[v] for v in ordine if v in parti},

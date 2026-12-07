@@ -1,13 +1,14 @@
 {
-  "aggiornato": "01/12/2026",
+  "aggiornato": "07/12/2026",
   "brani": [
     {
       "id": "260-nella-notte-dell-errore",
-      "rev": "82b9e62bdc",
+      "rev": "378ef95b41",
       "titolo": "260 · Nella notte dell'errore",
       "cartella": "brani/260-nella-notte-dell-errore",
       "testo": "testo.lrc",
       "tempi": "tempi.json",
+      "note": "note.json",
       "spartito": "partitura.pdf",
       "partiture": {
         "basso": {
