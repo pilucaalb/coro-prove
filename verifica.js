@@ -32,7 +32,14 @@ const verifica = {
   fineMostrata: false,
 };
 
-const RITARDO = 0.12;         // secondi: la voce arriva un poco dopo la base (orecchio + microfono)
+// secondi: la voce arriva un poco dopo la base (orecchio + microfono). Con le cuffie Bluetooth
+// il suono arriva in ritardo: si aggiunge il ritardo d'uscita che il telefono dichiara.
+const RITARDO_BASE = 0.12;
+function ritardo() {
+  const extra = (verifica.ctx?.outputLatency || 0) + (verifica.ctx?.baseLatency || 0);
+  return Math.min(0.6, RITARDO_BASE + extra + (verifica.cuffieBT ? 0.1 : 0));
+}
+const BLUETOOTH = /bluetooth|\bbt\b|hands-?free|airpods|buds/i;
 const TOLLERANZA_GIUSTA = 50; // centesimi di semitono: entro un quarto di tono = intonata
 const TOLLERANZA_QUASI = 100; // entro un semitono = quasi
 const GAMME = { soprano: [170, 1100], contralto: [130, 900], tenore: [85, 600], basso: [60, 450] };
@@ -105,29 +112,66 @@ function scarto(midiVoce, midiNota) {
 
 /* ---------- Avvio e arresto del microfono ---------- */
 
+const VINCOLI = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+
+/* Con le cuffie Bluetooth, se si usa il loro microfono il telefono le mette «in chiamata»
+   e la musica non si sente più. Per questo si preferisce il microfono del telefono. */
+async function apriMicrofono() {
+  const scelto = pref.get('microfono', '');
+  let stream = await navigator.mediaDevices.getUserMedia({
+    audio: scelto ? { ...VINCOLI, deviceId: { ideal: scelto } } : VINCOLI,
+  });
+  try {
+    const ingressi = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    verifica.ingressi = ingressi;
+    verifica.cuffieBT = ingressi.some(d => BLUETOOTH.test(d.label));
+    const traccia = stream.getAudioTracks()[0];
+    if (!scelto && traccia && BLUETOOTH.test(traccia.label)) {
+      const interno = ingressi.find(d => d.deviceId && d.deviceId !== 'default' && !BLUETOOTH.test(d.label));
+      if (interno) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { ...VINCOLI, deviceId: { exact: interno.deviceId } } });
+      }
+    }
+  } catch { /* si tiene il microfono predefinito */ }
+  return stream;
+}
+
+function collegaMicrofono() {
+  const sorgente = verifica.ctx.createMediaStreamSource(verifica.stream);
+  verifica.analyser = verifica.ctx.createAnalyser();
+  verifica.analyser.fftSize = 2048;
+  sorgente.connect(verifica.analyser);               // non va agli altoparlanti: niente eco
+  verifica.buf = new Float32Array(verifica.analyser.fftSize);
+}
+
+async function cambiaMicrofono(id) {
+  pref.set('microfono', id);
+  verifica.stream?.getTracks().forEach(t => t.stop());
+  try {
+    verifica.stream = await apriMicrofono();
+    collegaMicrofono();
+  } catch { mostraAvviso('Non riesco ad aprire quel microfono. Prova con un altro.'); }
+}
+
 async function attivaVerifica() {
   if (verifica.attiva) return disattivaVerifica();
   try {
-    verifica.stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    verifica.stream = await apriMicrofono();
   } catch {
     mostraAvviso('Senza il permesso di usare il microfono non posso ascoltarti. ' +
       'Puoi darlo nelle impostazioni del browser, alla voce Microfono.');
     return;
   }
   verifica.ctx = new (window.AudioContext || window.webkitAudioContext)();
-  const sorgente = verifica.ctx.createMediaStreamSource(verifica.stream);
-  verifica.analyser = verifica.ctx.createAnalyser();
-  verifica.analyser.fftSize = 2048;
-  sorgente.connect(verifica.analyser);               // non va agli altoparlanti: niente eco
-  verifica.buf = new Float32Array(verifica.analyser.fftSize);
+  collegaMicrofono();
   verifica.attiva = true;
   await caricaNote(st.brano);
   if (st.versione !== 'suonata' && fileVersione(st.voce, 'suonata')) cambiaVersione('suonata');
   azzeraRisultati();
   if (!pref.get('avvisoAuricolari', false)) {
     mostraAvviso('Metti gli auricolari: con l\'altoparlante il telefono sentirebbe il pianoforte invece della tua voce. ' +
+      'Vanno meglio quelli col filo. Con le cuffie Bluetooth uso il microfono del telefono: tienilo vicino. ' +
       'Poi tocca ▶ e canta la tua parte.', true);
     pref.set('avvisoAuricolari', true);
   }
@@ -166,7 +210,26 @@ function inserisciTela() {
   if (barra.querySelector('.striscia')) return;
   verifica.tela = h('canvas', { class: 'tela-verifica', 'aria-hidden': 'true' });
   verifica.etichetta = h('div', { class: 'etichetta-verifica' });
-  barra.querySelector('.dentro').prepend(h('div', { class: 'striscia' }, verifica.tela, verifica.etichetta));
+  const ingressi = (verifica.ingressi || []).filter(d => d.deviceId && d.label);
+  const attuale = verifica.stream?.getAudioTracks()[0]?.getSettings?.().deviceId || pref.get('microfono', '');
+  const scelta = ingressi.length > 1 ? h('select', {
+    class: 'scelta-microfono', 'aria-label': 'Microfono',
+    onchange: e => cambiaMicrofono(e.target.value),
+  }, ingressi.map(d => {
+    const o = h('option', { value: d.deviceId }, '🎤 ' + nomeMicrofono(d.label));
+    if (d.deviceId === attuale) o.selected = true;
+    return o;
+  })) : null;
+  barra.querySelector('.dentro').prepend(h('div', { class: 'striscia' }, verifica.tela, verifica.etichetta, scelta));
+}
+
+function nomeMicrofono(etichetta) {
+  if (BLUETOOTH.test(etichetta)) return 'delle cuffie Bluetooth';
+  if (/speakerphone|vivavoce/i.test(etichetta)) return 'del telefono (vivavoce)';
+  if (/earpiece|auricolare/i.test(etichetta)) return 'del telefono';
+  if (/default|predefinito/i.test(etichetta)) return 'predefinito';
+  if (/headset|wired|cuffie/i.test(etichetta)) return 'delle cuffie a filo';
+  return etichetta;
 }
 
 /* ---------- Ascolto, confronto e disegno ---------- */
@@ -199,7 +262,7 @@ function cicloVerifica(ora) {
     verifica.analyser.getFloatTimeDomainData(verifica.buf);
     const [fmin, fmax] = GAMME[st.voce] || [60, 1100];
     const f = altezza(verifica.buf, verifica.ctx.sampleRate, fmin, fmax);
-    const tb = t - RITARDO;                                // istante della base a cui si riferisce la voce
+    const tb = t - ritardo();                                // istante della base a cui si riferisce la voce
     // tornati indietro (Ripeti, tocco su una riga): le note da lì in poi si ricantano da capo
     if (verifica.ultimoTb !== undefined && tb < verifica.ultimoTb - 0.5) {
       note.forEach((n, k) => { if (n.fine > tb) delete verifica.risultati[k]; });
@@ -212,7 +275,13 @@ function cicloVerifica(ora) {
       const n = note[i];
       campione.cents = scarto(campione.midi, n.midi);
       // i primi istanti della nota non contano: serve il tempo di arrivarci (e si disegnano in grigio)
-      if (tb >= n.inizio + Math.min(0.12, (n.fine - n.inizio) * 0.25)) {
+      // vicino al cambio di nota si perdona un piccolo anticipo o ritardo: se la voce è già
+      // (o ancora) sulla nota accanto, quel campione non si conta
+      const vicina = [note[i - 1], note[i + 1]].find(v => v &&
+        Math.min(Math.abs(tb - v.fine), Math.abs(tb - v.inizio)) < 0.2 &&
+        Math.abs(scarto(campione.midi, v.midi)) < Math.abs(campione.cents));
+      if (vicina) campione.attacco = true;
+      else if (tb >= n.inizio + Math.min(0.12, (n.fine - n.inizio) * 0.25)) {
         (verifica.risultati[i] ||= []).push(campione.cents);
       } else campione.attacco = true;
     }
@@ -257,7 +326,7 @@ function disegna(note, t) {
   if (!note.length) return;
 
   const prima = 2.5, dopo = 3.5;                           // secondi visibili prima e dopo «adesso»
-  const tb = t - RITARDO;
+  const tb = t - ritardo();
   const x = s => (s - (tb - prima)) / (prima + dopo) * W;
   let lo = Math.min(...note.map(n => n.midi)) - 2, hi = Math.max(...note.map(n => n.midi)) + 2;
   const y = m => H - (m - lo) / (hi - lo) * H;

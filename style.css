@@ -295,3 +295,8 @@ button:focus-visible, .bottone:focus-visible { outline: 3px solid var(--accento)
 .esito-quasi { border-left-color: #f59e0b !important; }
 .esito-sbagliata { border-left-color: #dc2626 !important; }
 .azioni-pannello { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+.scelta-microfono {
+  position: absolute; top: 4px; right: 6px; max-width: 55%;
+  font: inherit; font-size: 0.8rem; padding: 2px 4px; border-radius: 6px;
+  border: 1px solid var(--bordo); background: rgba(255,255,255,0.9); color: #333;
+}
