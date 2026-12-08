@@ -633,6 +633,7 @@ function spostaRipeti(tempo, da, a) {
 }
 
 function suona() {
+  preparaBip();
   const p = audio.play();
   if (p && p.catch) p.catch(() => aggiornaBarra());
 }
@@ -796,8 +797,45 @@ function evidenziaRiga(forza = false) {
   }
 }
 
+/* ---------- Segnale d'attacco: un «bip» un tempo prima della prima nota ---------- */
+
+let bipCtx = null;
+function preparaBip() {           // va creato toccando ▶: i telefoni lo chiedono
+  try {
+    bipCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (bipCtx.state === 'suspended') bipCtx.resume();
+  } catch { bipCtx = null; }
+}
+
+function bip() {
+  if (!bipCtx) return;
+  const t = bipCtx.currentTime, o = bipCtx.createOscillator(), g = bipCtx.createGain();
+  o.frequency.value = 1046.5;     // un Do acuto, breve e chiaro
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.35, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+  o.connect(g).connect(bipCtx.destination);
+  o.start(t); o.stop(t + 0.14);
+}
+
+/* Istante del bip: un tempo (una semiminima) prima della prima nota della strofa. */
+function istanteBip() {
+  const tempi = tempiCorrenti();
+  if (tempi) return tempi[0] - (tempi[1] - tempi[0]) / 8;
+  const inizio = inizioCanto();
+  return inizio === null ? null : inizio - 0.6;
+}
+
+function controllaBip() {
+  const t = audio.currentTime, tb = istanteBip();
+  if (tb !== null && tb > 0.05 && st.tPrecedente !== undefined &&
+      st.tPrecedente < tb && t >= tb && t - tb < 0.3) bip();
+  st.tPrecedente = t;
+}
+
 function ciclo() {
   if (st.ripetiA !== null && audio.currentTime >= st.ripetiA) audio.currentTime = st.ripetiDa;
+  controllaBip();
   evidenziaRiga();
   aggiornaBarra();
   if (!audio.paused) requestAnimationFrame(ciclo);
