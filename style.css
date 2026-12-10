@@ -327,3 +327,10 @@ button:focus-visible, .bottone:focus-visible { outline: 3px solid var(--accento)
 .scelte button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); color: #fff; font-weight: 700; }
 .interruttore { display: flex; align-items: center; gap: 10px; }
 .interruttore input { width: 24px; height: 24px; accent-color: var(--accento); }
+
+/* ---------- Cosa fare a fine strofa ---------- */
+
+.fine-strofa { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.9rem; color: var(--tenue); }
+.gruppo-fine { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.gruppo-fine button { min-height: 38px; padding: 0.15em 0.8em; font-size: 0.9rem; }
+.gruppo-fine button[aria-pressed="true"] { background: var(--voce); border-color: var(--voce); color: #fff; font-weight: 700; }

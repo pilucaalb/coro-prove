@@ -248,3 +248,11 @@ Il pulsante **⚙ Impostazioni** (nella pagina iniziale e, piccolo, in quella de
 - il **bip** di attacco, che si può spegnere.
 
 Ogni corista sceglie per sé: le impostazioni restano sul suo telefono.
+
+## A fine strofa
+
+Sotto i pulsanti delle strofe si sceglie cosa fa la base quando arriva in fondo:
+**Fermati** (torna all'inizio della strofa e si ferma), **Strofa dopo** (prosegue con la strofa
+successiva; dopo l'ultima torna alla strofa 1 ferma) oppure **🔁 Ripeti** (ricomincia la stessa
+strofa, senza fermarsi). Se con «Ripeti un pezzo» si fissa solo l'inizio e la base arriva in
+fondo, il pezzo si ripete da lì fino alla fine della strofa.

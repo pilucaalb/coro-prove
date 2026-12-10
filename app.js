@@ -480,18 +480,13 @@ function disegnaTesto() {
       ...(g.titolo ? [{ tipo: 'sezione', testo: g.titolo, t: null }] : []),
       ...g.righe.map((r, i) => ({ ...r, t: tempi[i], stacco: false })),
     ];
-    if (strofe.length > 1) {
-      scelta = h('div', { class: 'scelta-strofa' },
-        h('div', { class: 'schede-strofa', role: 'group', 'aria-label': 'Strofa' },
-          strofe.map((x, i) => h('button', {
-            'aria-pressed': String(i === st.strofa),
-            onclick: () => cambiaStrofa(i),
-          }, x.titolo || `Strofa ${i + 1}`))),
-        h('label', { class: 'di-seguito' },
-          h('input', { type: 'checkbox', checked: pref.get('strofeDiSeguito', true),
-            onchange: e => pref.set('strofeDiSeguito', e.target.checked) }),
-          ' Alla fine riparti con la strofa successiva'));
-    }
+    scelta = h('div', { class: 'scelta-strofa' },
+      strofe.length > 1 ? h('div', { class: 'schede-strofa', role: 'group', 'aria-label': 'Strofa' },
+        strofe.map((x, i) => h('button', {
+          'aria-pressed': String(i === st.strofa),
+          onclick: () => cambiaStrofa(i),
+        }, x.titolo || `Strofa ${i + 1}`))) : null,
+      sceltaFineStrofa(strofe.length > 1));
   } else {
     st.righe = tutte;
   }
@@ -561,6 +556,34 @@ function tastoIcona() {
     aiuto.hidden = !aiuto.hidden;
   } }, 'Crea icona');
   return h('span', { class: 'gruppo-icona' }, tasto, aiuto);
+}
+
+/* Cosa fare quando la base arriva in fondo: fermarsi, passare alla strofa dopo, ripetere la strofa. */
+function fineStrofa(piuStrofe) {
+  let v = pref.get('fineStrofa', null);
+  if (!v) v = pref.get('strofeDiSeguito', true) ? 'successiva' : 'ferma';   // scelta fatta con la versione precedente
+  if (v === 'successiva' && !piuStrofe) v = 'ferma';
+  return v;
+}
+
+function sceltaFineStrofa(piuStrofe) {
+  const opzioni = [
+    { id: 'ferma', nome: 'Fermati' },
+    piuStrofe ? { id: 'successiva', nome: 'Strofa dopo' } : null,
+    { id: 'ripeti', nome: '🔁 Ripeti' },
+  ].filter(Boolean);
+  const attuale = fineStrofa(piuStrofe);
+  return h('div', { class: 'fine-strofa' },
+    h('span', {}, 'A fine strofa:'),
+    h('span', { class: 'gruppo-fine', role: 'group', 'aria-label': 'A fine strofa' },
+      opzioni.map(o => h('button', {
+        'aria-pressed': String(o.id === attuale),
+        onclick: e => {
+          pref.set('fineStrofa', o.id);
+          e.currentTarget.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          e.currentTarget.setAttribute('aria-pressed', 'true');
+        },
+      }, o.nome))));
 }
 
 function grandezzaTesto(delta) {
@@ -907,10 +930,24 @@ audio.addEventListener('play', () => { aggiornaBarra(); requestAnimationFrame(ci
 audio.addEventListener('pause', () => { aggiornaBarra(); tieniSchermoAcceso(false); });
 audio.addEventListener('ended', () => {
   if (st.ripetiA !== null) { audio.currentTime = st.ripetiDa; suona(); return; }
+  // inizio del pezzo da ripetere fissato, ma la fine non è arrivata: si ripete fino in fondo alla strofa
+  if (st.ripetiDa !== null) {
+    st.ripetiA = Math.max(st.ripetiDa + MINIMO_RIPETI, (audio.duration || 0) - 0.05);
+    aggiornaRipeti();
+    audio.currentTime = st.ripetiDa; suona(); return;
+  }
   // con «Canta e verifica» a fine base si guarda il risultato, senza passare alla strofa dopo
   if (verificaFineBase()) { tornaAllInizio(); aggiornaBarra(); tieniSchermoAcceso(false); return; }
   const n = document.querySelectorAll('.schede-strofa button').length, tempi = tempiCorrenti();
-  if (n > 1 && tempi && pref.get('strofeDiSeguito', true)) {
+  const scelta = fineStrofa(n > 1);
+  if (scelta === 'ripeti') {
+    // di nuovo la stessa strofa, da capo, senza fermarsi (con il bip d'attacco)
+    const t = inizioCanto();
+    audio.currentTime = Math.max(0, (t ?? 0) - 1.5);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    suona(); return;
+  }
+  if (n > 1 && tempi && scelta === 'successiva') {
     // strofa successiva; dopo l'ultima si torna alla strofa 1, fermi all'inizio
     if (st.strofa < n - 1) cambiaStrofa(st.strofa + 1, { daCapo: true });
     else cambiaStrofa(0, { daCapo: true, riprendi: false });
