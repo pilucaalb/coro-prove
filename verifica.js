@@ -40,8 +40,9 @@ function ritardo() {
   return Math.min(0.6, RITARDO_BASE + extra + (verifica.cuffieBT ? 0.1 : 0));
 }
 const BLUETOOTH = /bluetooth|\bbt\b|hands-?free|airpods|buds/i;
-const TOLLERANZA_GIUSTA = 50; // centesimi di semitono: entro un quarto di tono = intonata
-const TOLLERANZA_QUASI = 100; // entro un semitono = quasi
+// tolleranza in centesimi di semitono, scelta nelle impostazioni: [intonata entro, quasi entro]
+const SOGLIE = { larga: [80, 150], media: [50, 100], stretta: [30, 60] };
+const soglie = () => SOGLIE[pref.get('tolleranza', 'media')] || SOGLIE.media;
 const GAMME = { soprano: [170, 1100], contralto: [130, 900], tenore: [85, 600], basso: [60, 450] };
 
 /* ---------- Note della parte, con i tempi della registrazione che suona ---------- */
@@ -297,7 +298,8 @@ function cicloVerifica(ora) {
 
 function giudizio(cents) {
   const a = Math.abs(cents);
-  return a <= TOLLERANZA_GIUSTA ? 'giusta' : a <= TOLLERANZA_QUASI ? 'quasi' : 'sbagliata';
+  const [giusta, quasi] = soglie();
+  return a <= giusta ? 'giusta' : a <= quasi ? 'quasi' : 'sbagliata';
 }
 
 const COLORI = { giusta: '#16a34a', quasi: '#f59e0b', sbagliata: '#dc2626', muta: '#9ca3af' };
@@ -424,9 +426,9 @@ function mostraRisultato() {
     let testo, classe;
     if (f.mute > f.tot * 0.5) { testo = 'non ti ho sentito bene'; classe = 'muta'; }
     else if (quota >= 0.8) { testo = '✓ bene'; classe = 'giusta'; }
-    else if (Math.abs(media) > 100) { testo = 'alcune note sbagliate: da ripassare'; classe = 'sbagliata'; }
-    else if (media < -30) { testo = 'un po\' calante: pensa le note più in alto'; classe = 'quasi'; }
-    else if (media > 30) { testo = 'un po\' crescente: rilassa la voce'; classe = 'quasi'; }
+    else if (Math.abs(media) > soglie()[1]) { testo = 'alcune note sbagliate: da ripassare'; classe = 'sbagliata'; }
+    else if (media < -soglie()[0] * 0.6) { testo = 'un po\' calante: pensa le note più in alto'; classe = 'quasi'; }
+    else if (media > soglie()[0] * 0.6) { testo = 'un po\' crescente: rilassa la voce'; classe = 'quasi'; }
     else { testo = 'alcune note da ripassare'; classe = 'sbagliata'; }
     const inizio = tempi[k], fine = tempi[k + 1];
     return h('li', { class: 'esito-' + classe },

@@ -301,3 +301,29 @@ button:focus-visible, .bottone:focus-visible { outline: 3px solid var(--accento)
   border: 1px solid var(--bordo); background: rgba(255,255,255,0.9); color: #333;
 }
 .lettore .extra #ripeti { margin-left: 18px; }
+
+/* ---------- Velocità e impostazioni ---------- */
+
+.regola-velocita button { min-width: 38px; font-weight: 700; }
+.regola-velocita .velocita-val { min-width: 74px; font-weight: 600; }
+.regola-velocita .velocita-val.rallentata { background: #0369a1; border-color: #0369a1; color: #fff; }
+
+.tasto-impostazioni { min-height: 44px; padding: 0.3em 0.9em; font-size: 0.95rem; margin-top: 10px; }
+.azioni-brano .tasto-impostazioni { margin-top: 0; }
+
+.pannello-impostazioni {
+  position: fixed; left: 10px; right: 10px; top: 50%; transform: translateY(-50%); z-index: 30;
+  max-width: 520px; margin: 0 auto; max-height: 85vh; overflow-y: auto;
+  background: var(--carta); border: 2px solid var(--bordo); border-radius: var(--raggio);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3); padding: 16px 18px;
+}
+.pannello-impostazioni h2 { margin: 0 0 4px; color: var(--inchiostro); }
+.pannello-impostazioni h3 { margin: 16px 0 4px; font-size: 1.05rem; }
+.pannello-impostazioni .nota { margin: 4px 0 8px; }
+.regola { display: flex; align-items: center; gap: 14px; }
+.regola button { width: 52px; font-size: 1.4rem; font-weight: 700; }
+.regola strong { font-size: 1.4rem; min-width: 70px; text-align: center; }
+.scelte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scelte button[aria-pressed="true"] { background: var(--accento); border-color: var(--accento); color: #fff; font-weight: 700; }
+.interruttore { display: flex; align-items: center; gap: 10px; }
+.interruttore input { width: 24px; height: 24px; accent-color: var(--accento); }

@@ -2,7 +2,7 @@
    Gli audio salvati con «Salva sul telefono» stanno in una cache a parte (coro-audio-v1)
    gestita direttamente dall'app. Lo script genera_catalogo.py aggiorna VERSIONE. */
 
-const VERSIONE = '2026-12-07-2145';
+const VERSIONE = '2026-12-10-1522';
 const CACHE_APP = 'coro-app-' + VERSIONE;
 const FILE_APP = [
   './',

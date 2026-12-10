@@ -237,3 +237,14 @@ si nasconde di nuovo). Per mostrarla a tutti: in `verifica.js` mettere `PER_TUTT
 Le note di riferimento vengono dalle trascrizioni in `PARTITURE/sorgenti/<voce>-<strofa>.abc`.
 Dopo averle cambiate: `python3 strumenti/note_da_abc.py` (scrive `note.json`), poi
 `python3 strumenti/genera_catalogo.py`.
+
+## Impostazioni
+
+Il pulsante **⚙ Impostazioni** (nella pagina iniziale e, piccolo, in quella del brano) permette di scegliere:
+
+- la **velocità di partenza** dei brani (dal 50% al 100%, a passi del 5%); durante l'ascolto la
+  velocità si cambia con − e + nel lettore, e toccando il valore si torna al 100%;
+- la **tolleranza** di «Canta e verifica»: larga (per chi comincia), media, stretta;
+- il **bip** di attacco, che si può spegnere.
+
+Ogni corista sceglie per sé: le impostazioni restano sul suo telefono.

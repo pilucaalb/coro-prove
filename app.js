@@ -13,7 +13,8 @@ const VERSIONI = [
   { id: 'suonata', nome: 'Solo musica', tutteLeStrofe: true },
   { id: 'cantata', nome: 'Con voce guida', tutteLeStrofe: false },
 ];
-const VELOCITA = [0.7, 0.85, 1];
+const VELOCITA_MIN = 0.5, VELOCITA_MAX = 1, VELOCITA_PASSO = 0.05;
+const velocitaPredefinita = () => pref.get('velocitaPredefinita', 1);
 const ANTICIPO_TESTO = 0.4;
 const MINIMO_RIPETI = 3;          // secondi: pezzi da ripetere più corti sono quasi sempre un errore          // secondi: la riga si illumina poco prima, per avere il tempo di leggerla
 const CACHE_AUDIO = 'coro-audio-v1';
@@ -270,11 +271,67 @@ async function paginaIniziale() {
       h('button', { onclick: () => {
         app.replaceChildren(h('h1', {}, 'Che voce canti?'), sceltaVoce(paginaIniziale));
       } }, 'Cambia')),
+    h('button', { class: 'tasto-impostazioni', onclick: apriImpostazioni }, '⚙ Impostazioni'),
     h('h2', {}, 'Brani'),
     brani.length ? elenco : h('p', { class: 'nota' }, 'Non ci sono ancora brani.'),
     st.catalogo?.aggiornato ? h('p', { class: 'nota' }, 'Elenco aggiornato il ' + st.catalogo.aggiornato) : null,
     suggerimentoInstallazione(),
   ].filter(Boolean));
+}
+
+/* ---------- Impostazioni ---------- */
+
+const TOLLERANZE = [
+  { id: 'larga',   nome: 'Larga',   spiega: 'per chi comincia: «intonata» fino a quasi mezzo tono di scarto' },
+  { id: 'media',   nome: 'Media',   spiega: '«intonata» entro un quarto di tono' },
+  { id: 'stretta', nome: 'Stretta', spiega: 'per chi è già sicuro: entro un ottavo di tono' },
+];
+
+function apriImpostazioni() {
+  document.querySelector('.pannello-impostazioni')?.remove();
+  const scelte = (nome, opzioni, attuale, alCambio) => h('div', { class: 'scelte', role: 'group', 'aria-label': nome },
+    opzioni.map(o => h('button', {
+      'aria-pressed': String(o.id === attuale),
+      onclick: e => {
+        e.currentTarget.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+        e.currentTarget.setAttribute('aria-pressed', 'true');
+        alCambio(o.id);
+      },
+    }, o.nome)));
+
+  const valVel = h('strong', {}, Math.round(velocitaPredefinita() * 100) + '%');
+  const cambiaVel = d => {
+    let v = Math.round(Math.min(VELOCITA_MAX, Math.max(VELOCITA_MIN, velocitaPredefinita() + d)) * 100) / 100;
+    pref.set('velocitaPredefinita', v);
+    valVel.textContent = Math.round(v * 100) + '%';
+    if (st.brano) impostaVelocita(v); else pref.set('velocitaSessione', v);
+  };
+  const spiegaTol = h('p', { class: 'nota' });
+  const tolAttuale = pref.get('tolleranza', 'media');
+  spiegaTol.textContent = TOLLERANZE.find(t => t.id === tolAttuale)?.spiega || '';
+
+  const pannello = h('div', { class: 'pannello-impostazioni', role: 'dialog', 'aria-label': 'Impostazioni' },
+    h('h2', {}, '⚙ Impostazioni'),
+    h('h3', {}, 'Velocità di partenza'),
+    h('p', { class: 'nota' }, 'Con quale velocità partono i brani. Durante l\'ascolto si può sempre cambiare con − e + nel lettore.'),
+    h('div', { class: 'regola' },
+      h('button', { 'aria-label': 'Più lento', onclick: () => cambiaVel(-VELOCITA_PASSO) }, '−'),
+      valVel,
+      h('button', { 'aria-label': 'Più veloce', onclick: () => cambiaVel(VELOCITA_PASSO) }, '+')),
+    typeof verificaVisibile === 'function' && verificaVisibile() ? [
+      h('h3', {}, 'Canta e verifica: tolleranza'),
+      scelte('Tolleranza', TOLLERANZE, tolAttuale, id => {
+        pref.set('tolleranza', id);
+        spiegaTol.textContent = TOLLERANZE.find(t => t.id === id).spiega;
+      }),
+      spiegaTol,
+    ] : null,
+    h('h3', {}, 'Segnale d\'attacco'),
+    h('label', { class: 'interruttore' },
+      h('input', { type: 'checkbox', checked: pref.get('bip', true), onchange: e => pref.set('bip', e.target.checked) }),
+      ' Bip un tempo prima della prima nota'),
+    h('div', { class: 'azioni-pannello' }, h('button', { onclick: () => pannello.remove() }, 'Chiudi')));
+  document.body.append(pannello);
 }
 
 /* Piccolo pulsante con il disegno di uno spartito: apre la partitura completa del brano. */
@@ -330,7 +387,7 @@ async function paginaBrano(brano) {
   if (!brano.parti[st.voce]) st.voce = disponibili[0]?.id ?? null;
   if (nuovo) {
     st.versione = 'suonata'; st.ripetiDa = st.ripetiA = null; st.strofa = 0; st.testo = null; st.tempi = null;
-    pref.set('velocitaSessione', 1);
+    pref.set('velocitaSessione', velocitaPredefinita());
   }
 
   const testoBox = h('div', { class: 'testo' }, h('p', { class: 'caricamento' }, 'Caricamento del testo…'));
@@ -376,6 +433,7 @@ async function paginaBrano(brano) {
       tastoIcona(),
       tastoPartitura,
       tastoVerifica(brano),
+      h('button', { class: 'tasto-impostazioni', 'aria-label': 'Impostazioni', onclick: apriImpostazioni }, '⚙'),
       h('span', { class: 'gruppo' },
         h('button', { 'aria-label': 'Testo più piccolo', onclick: () => grandezzaTesto(-0.2) }, 'A−'),
         h('button', { 'aria-label': 'Testo più grande', onclick: () => grandezzaTesto(+0.2) }, 'A+'))),
@@ -685,12 +743,11 @@ function mostraBarra() {
           }),
           h('span', { id: 'tempo-tot' }, '0:00'))),
       h('div', { class: 'extra' },
-        h('span', { class: 'gruppo', role: 'group', 'aria-label': 'Velocità' },
-          VELOCITA.map(v => h('button', {
-            class: 'velocita', 'data-v': v,
-            'aria-pressed': String(v === pref.get('velocitaSessione', 1)),
-            onclick: () => impostaVelocita(v),
-          }, Math.round(v * 100) + '%'))),
+        h('span', { class: 'gruppo regola-velocita', role: 'group', 'aria-label': 'Velocità' },
+          h('button', { 'aria-label': 'Più lento', onclick: () => impostaVelocita(pref.get('velocitaSessione', 1) - VELOCITA_PASSO) }, '−'),
+          h('button', { id: 'velocita-val', class: 'velocita-val', title: 'Velocità (tocca per tornare al 100%)',
+            onclick: () => impostaVelocita(1) }, testoVelocita(pref.get('velocitaSessione', 1))),
+          h('button', { 'aria-label': 'Più veloce', onclick: () => impostaVelocita(pref.get('velocitaSessione', 1) + VELOCITA_PASSO) }, '+')),
         h('button', { id: 'ripeti', onclick: tastoRipeti }, 'Ripeti un pezzo'),
         h('button', { id: 'salta-intro', hidden: true, onclick: saltaPresentazione }, 'Salta l\'inizio ⏭')),
       h('div', { class: 'info-ripeti', id: 'info-ripeti' })));
@@ -712,10 +769,15 @@ function saltaPresentazione() {
   if (t !== null) { audio.currentTime = Math.max(0, t - 1.5); if (audio.paused) suona(); }
 }
 
+function testoVelocita(v) { return '🐢 ' + Math.round(v * 100) + '%'; }
+
 function impostaVelocita(v) {
+  v = Math.round(Math.min(VELOCITA_MAX, Math.max(VELOCITA_MIN, v)) / VELOCITA_PASSO) * VELOCITA_PASSO;
+  v = Math.round(v * 100) / 100;
   pref.set('velocitaSessione', v);
   audio.defaultPlaybackRate = audio.playbackRate = v;
-  document.querySelectorAll('.velocita').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
+  const e = $('#velocita-val');
+  if (e) { e.textContent = testoVelocita(v); e.classList.toggle('rallentata', v < 1); }
 }
 
 function tastoRipeti() {
@@ -808,7 +870,7 @@ function preparaBip() {           // va creato toccando ▶: i telefoni lo chied
 }
 
 function bip() {
-  if (!bipCtx) return;
+  if (!bipCtx || !pref.get('bip', true)) return;
   const t = bipCtx.currentTime, o = bipCtx.createOscillator(), g = bipCtx.createGain();
   o.frequency.value = 1046.5;     // un Do acuto, breve e chiaro
   g.gain.setValueAtTime(0.0001, t);
@@ -943,7 +1005,7 @@ window.addEventListener('hashchange', mostra);
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   grandezzaTesto(0);
-  pref.set('velocitaSessione', 1);
+  pref.set('velocitaSessione', velocitaPredefinita());
   await caricaCatalogo();
   pulisciCopieVecchie().catch(() => {});
   if (!st.catalogo) {
